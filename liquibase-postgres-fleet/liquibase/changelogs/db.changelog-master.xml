@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.25.xsd">
+
+    <!--
+    ============================================================================
+    MASTER CHANGELOG - PostgreSQL Fleet Database
+    ============================================================================
+    This file orchestrates all schema changes across all 5 schemas.
+    Changes are organized by schema and executed in order.
+    
+    Liquibase tracks which changesets have been applied in DATABASECHANGELOG table.
+    This means you can safely run 'liquibase update' multiple times - 
+    only new changes will be applied.
+    ============================================================================
+    -->
+
+    <!-- Property definitions for reuse -->
+    <property name="now" value="CURRENT_TIMESTAMP" dbms="postgresql"/>
+    <property name="blob_type" value="bytea" dbms="postgresql"/>
+    <property name="clob_type" value="text" dbms="postgresql"/>
+
+    <!-- 
+    Include changelogs by schema.
+    Each schema has its own changelog for better organization.
+    -->
+    
+    <!-- Core schema changes -->
+    <include file="schemas/core.changelog.xml" relativeToChangelogFile="true"/>
+    
+    <!-- Inventory schema changes -->
+    <include file="schemas/inventory.changelog.xml" relativeToChangelogFile="true"/>
+    
+    <!-- Customers schema changes -->
+    <include file="schemas/customers.changelog.xml" relativeToChangelogFile="true"/>
+    
+    <!-- Analytics schema changes -->
+    <include file="schemas/analytics.changelog.xml" relativeToChangelogFile="true"/>
+    
+    <!-- Audit schema changes -->
+    <include file="schemas/audit.changelog.xml" relativeToChangelogFile="true"/>
+
+</databaseChangeLog>

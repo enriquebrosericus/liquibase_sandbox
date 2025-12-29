@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.25.xsd">
+
+    <!--
+    ============================================================================
+    ANALYTICS SCHEMA CHANGELOG
+    ============================================================================
+    -->
+
+    <!-- Partition daily_metrics by date for better performance -->
+    <changeSet id="20240201-001" author="devops-team">
+        <comment>Add source tracking to daily_metrics</comment>
+        <addColumn schemaName="analytics" tableName="daily_metrics">
+            <column name="source_system" type="VARCHAR(50)" defaultValue="legacy">
+                <constraints nullable="false"/>
+            </column>
+            <column name="is_verified" type="BOOLEAN" defaultValueBoolean="false"/>
+        </addColumn>
+        <rollback>
+            <dropColumn schemaName="analytics" tableName="daily_metrics" columnName="source_system"/>
+            <dropColumn schemaName="analytics" tableName="daily_metrics" columnName="is_verified"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Create aggregated metrics table -->
+    <changeSet id="20240201-002" author="devops-team">
+        <comment>Create monthly_aggregates table for pre-computed metrics</comment>
+        <createTable schemaName="analytics" tableName="monthly_aggregates">
+            <column name="id" type="SERIAL">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="year_month" type="VARCHAR(7)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="metric_name" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="total_value" type="DECIMAL(18,4)"/>
+            <column name="avg_value" type="DECIMAL(18,4)"/>
+            <column name="min_value" type="DECIMAL(18,4)"/>
+            <column name="max_value" type="DECIMAL(18,4)"/>
+            <column name="record_count" type="INTEGER"/>
+            <column name="computed_at" type="TIMESTAMP" defaultValueComputed="CURRENT_TIMESTAMP"/>
+        </createTable>
+        
+        <addUniqueConstraint 
+            schemaName="analytics"
+            tableName="monthly_aggregates"
+            columnNames="year_month, metric_name"
+            constraintName="uq_monthly_agg_period_metric"/>
+            
+        <rollback>
+            <dropTable schemaName="analytics" tableName="monthly_aggregates"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Add dashboard widgets table -->
+    <changeSet id="20240215-001" author="devops-team">
+        <comment>Create dashboard_widgets table for configurable dashboards</comment>
+        <createTable schemaName="analytics" tableName="dashboard_widgets">
+            <column name="id" type="SERIAL">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="widget_name" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="widget_type" type="VARCHAR(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="report_id" type="INTEGER"/>
+            <column name="config" type="JSONB"/>
+            <column name="position" type="INTEGER" defaultValueNumeric="0"/>
+            <column name="is_active" type="BOOLEAN" defaultValueBoolean="true"/>
+        </createTable>
+        
+        <addForeignKeyConstraint 
+            baseTableSchemaName="analytics"
+            baseTableName="dashboard_widgets" 
+            baseColumnNames="report_id"
+            referencedTableSchemaName="analytics"
+            referencedTableName="report_definitions"
+            referencedColumnNames="id"
+            constraintName="fk_widget_report"/>
+            
+        <rollback>
+            <dropTable schemaName="analytics" tableName="dashboard_widgets"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Add index on daily_metrics for common queries -->
+    <changeSet id="20240215-002" author="devops-team">
+        <comment>Add indexes for analytics queries</comment>
+        <createIndex 
+            schemaName="analytics" 
+            tableName="daily_metrics" 
+            indexName="idx_metrics_name_date">
+            <column name="metric_name"/>
+            <column name="metric_date" descending="true"/>
+        </createIndex>
+        <rollback>
+            <dropIndex schemaName="analytics" tableName="daily_metrics" indexName="idx_metrics_name_date"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

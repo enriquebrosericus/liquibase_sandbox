@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  # Sample Postgres database (simulates one of your fleet DBs)
+  postgres:
+    image: postgres:15
+    container_name: fleet-db-sample
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: adminpass
+      POSTGRES_DB: fleetdb
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./postgres-init:/docker-entrypoint-initdb.d
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d fleetdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Liquibase container for running migrations
+  liquibase:
+    image: liquibase/liquibase:4.25
+    container_name: liquibase-runner
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./liquibase:/liquibase/changelog
+    working_dir: /liquibase/changelog
+    # Default command shows status; override for other operations
+    command: >
+      --defaults-file=/liquibase/changelog/liquibase.properties
+      status
+    profiles:
+      - tools  # Don't start by default with 'docker compose up'
+
+  # pgAdmin for browsing the database
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+    ports:
+      - "5050:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+      - ./pgadmin-servers.json:/pgadmin4/servers.json
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  pgadmin_data:

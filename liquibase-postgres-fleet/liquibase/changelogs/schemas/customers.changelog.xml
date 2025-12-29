@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.25.xsd">
+
+    <!--
+    ============================================================================
+    CUSTOMERS SCHEMA CHANGELOG
+    ============================================================================
+    -->
+
+    <!-- Add phone number to accounts -->
+    <changeSet id="20240201-001" author="devops-team">
+        <comment>Add phone number and account tier to customer accounts</comment>
+        <addColumn schemaName="customers" tableName="accounts">
+            <column name="phone" type="VARCHAR(20)"/>
+            <column name="account_tier" type="VARCHAR(20)" defaultValue="STANDARD">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+        <rollback>
+            <dropColumn schemaName="customers" tableName="accounts" columnName="phone"/>
+            <dropColumn schemaName="customers" tableName="accounts" columnName="account_tier"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Add order line items table (missing from original schema) -->
+    <changeSet id="20240201-002" author="devops-team">
+        <comment>Create order_items table for order line items</comment>
+        <createTable schemaName="customers" tableName="order_items">
+            <column name="id" type="SERIAL">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="order_id" type="INTEGER">
+                <constraints nullable="false"/>
+            </column>
+            <column name="product_sku" type="VARCHAR(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="quantity" type="INTEGER">
+                <constraints nullable="false"/>
+            </column>
+            <column name="unit_price" type="DECIMAL(10,2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="line_total" type="DECIMAL(12,2)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        
+        <addForeignKeyConstraint 
+            baseTableSchemaName="customers"
+            baseTableName="order_items" 
+            baseColumnNames="order_id"
+            referencedTableSchemaName="customers"
+            referencedTableName="orders"
+            referencedColumnNames="id"
+            constraintName="fk_order_items_order"
+            onDelete="CASCADE"/>
+            
+        <createIndex 
+            schemaName="customers" 
+            tableName="order_items" 
+            indexName="idx_order_items_order_id">
+            <column name="order_id"/>
+        </createIndex>
+        
+        <rollback>
+            <dropTable schemaName="customers" tableName="order_items"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Add shipping tracking to orders -->
+    <changeSet id="20240215-001" author="devops-team">
+        <comment>Add shipping and tracking columns to orders</comment>
+        <addColumn schemaName="customers" tableName="orders">
+            <column name="shipping_method" type="VARCHAR(50)"/>
+            <column name="tracking_number" type="VARCHAR(100)"/>
+            <column name="shipped_date" type="DATE"/>
+            <column name="delivered_date" type="DATE"/>
+        </addColumn>
+        <rollback>
+            <dropColumn schemaName="customers" tableName="orders" columnName="shipping_method"/>
+            <dropColumn schemaName="customers" tableName="orders" columnName="tracking_number"/>
+            <dropColumn schemaName="customers" tableName="orders" columnName="shipped_date"/>
+            <dropColumn schemaName="customers" tableName="orders" columnName="delivered_date"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Add index on orders for date-based queries -->
+    <changeSet id="20240215-002" author="devops-team">
+        <comment>Add indexes for common order queries</comment>
+        <createIndex 
+            schemaName="customers" 
+            tableName="orders" 
+            indexName="idx_orders_date_status">
+            <column name="order_date"/>
+            <column name="status"/>
+        </createIndex>
+        <createIndex 
+            schemaName="customers" 
+            tableName="orders" 
+            indexName="idx_orders_account">
+            <column name="account_id"/>
+        </createIndex>
+        <rollback>
+            <dropIndex schemaName="customers" tableName="orders" indexName="idx_orders_date_status"/>
+            <dropIndex schemaName="customers" tableName="orders" indexName="idx_orders_account"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.25.xsd">
+
+    <!--
+    ============================================================================
+    CORE SCHEMA CHANGELOG
+    ============================================================================
+    Contains changes to the core schema (config, lookups, system tables)
+    
+    CHANGESET NAMING CONVENTION:
+    - id: YYYYMMDD-NNN (date + sequence number)
+    - author: your-name or team-name
+    - Always include a comment describing the change
+    ============================================================================
+    -->
+
+    <!-- 
+    Example 1: Add a new column to an existing table 
+    This demonstrates adding a nullable column (safe for existing data)
+    -->
+    <changeSet id="20240201-001" author="devops-team">
+        <comment>Add last_modified_by column to config table for audit tracking</comment>
+        <addColumn schemaName="core" tableName="config">
+            <column name="last_modified_by" type="VARCHAR(100)">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+        <rollback>
+            <dropColumn schemaName="core" tableName="config" columnName="last_modified_by"/>
+        </rollback>
+    </changeSet>
+
+    <!-- 
+    Example 2: Add an index for performance 
+    -->
+    <changeSet id="20240201-002" author="devops-team">
+        <comment>Add index on lookup_values for faster type lookups</comment>
+        <createIndex 
+            schemaName="core" 
+            tableName="lookup_values" 
+            indexName="idx_lookup_values_type_code">
+            <column name="type_id"/>
+            <column name="code"/>
+        </createIndex>
+        <rollback>
+            <dropIndex schemaName="core" tableName="lookup_values" indexName="idx_lookup_values_type_code"/>
+        </rollback>
+    </changeSet>
+
+    <!-- 
+    Example 3: Create a new table 
+    -->
+    <changeSet id="20240201-003" author="devops-team">
+        <comment>Add feature_flags table for runtime feature management</comment>
+        <createTable schemaName="core" tableName="feature_flags">
+            <column name="id" type="SERIAL">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="flag_name" type="VARCHAR(100)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="is_enabled" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="description" type="TEXT"/>
+            <column name="enabled_percentage" type="INTEGER" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP" defaultValueComputed="CURRENT_TIMESTAMP"/>
+            <column name="updated_at" type="TIMESTAMP" defaultValueComputed="CURRENT_TIMESTAMP"/>
+        </createTable>
+        <rollback>
+            <dropTable schemaName="core" tableName="feature_flags"/>
+        </rollback>
+    </changeSet>
+
+    <!-- 
+    Example 4: Insert reference data 
+    Using context to only run in certain environments if needed
+    -->
+    <changeSet id="20240201-004" author="devops-team">
+        <comment>Add default feature flags</comment>
+        <insert schemaName="core" tableName="feature_flags">
+            <column name="flag_name" value="new_dashboard"/>
+            <column name="is_enabled" valueBoolean="false"/>
+            <column name="description" value="Enable new dashboard UI"/>
+            <column name="enabled_percentage" valueNumeric="0"/>
+        </insert>
+        <insert schemaName="core" tableName="feature_flags">
+            <column name="flag_name" value="api_v2"/>
+            <column name="is_enabled" valueBoolean="true"/>
+            <column name="description" value="Enable API version 2 endpoints"/>
+            <column name="enabled_percentage" valueNumeric="100"/>
+        </insert>
+        <rollback>
+            <delete schemaName="core" tableName="feature_flags">
+                <where>flag_name IN ('new_dashboard', 'api_v2')</where>
+            </delete>
+        </rollback>
+    </changeSet>
+
+    <!-- 
+    Example 5: Modify column type (requires careful consideration)
+    -->
+    <changeSet id="20240215-001" author="devops-team">
+        <comment>Increase config value column size from TEXT to support larger configs</comment>
+        <modifyDataType 
+            schemaName="core" 
+            tableName="config" 
+            columnName="value" 
+            newDataType="TEXT"/>
+    </changeSet>
+
+    <!-- 
+    Example 6: Add NOT NULL constraint with default (safe migration pattern)
+    -->
+    <changeSet id="20240215-002" author="devops-team">
+        <comment>Add is_encrypted flag to config table</comment>
+        <addColumn schemaName="core" tableName="config">
+            <column name="is_encrypted" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+        <rollback>
+            <dropColumn schemaName="core" tableName="config" columnName="is_encrypted"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

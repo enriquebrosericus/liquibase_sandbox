@@ -1,0 +1,33 @@
+# ============================================================================
+# DATABASE LIST FILE
+# ============================================================================
+# One database per line in format: host:port:database:username:password
+# Lines starting with # are comments
+# 
+# For fleet use, you can generate this from your infrastructure:
+#   - Query your CMDB/inventory system
+#   - Export from AWS RDS/Aurora
+#   - Generate from Kubernetes secrets
+#   - Pull from Terraform state
+#
+# If username/password are omitted, they default to:
+#   - PGUSER environment variable (or 'admin')
+#   - PGPASSWORD environment variable (or 'adminpass')
+# ============================================================================
+
+# Local Docker development database
+postgres:5432:fleetdb:admin:adminpass
+
+# Example fleet entries (uncomment and modify for your environment):
+# db-server-001.prod.internal:5432:appdb:liquibase_user:secure_password
+# db-server-002.prod.internal:5432:appdb:liquibase_user:secure_password
+# db-server-003.prod.internal:5432:appdb:liquibase_user:secure_password
+
+# You can also use IP addresses:
+# 10.0.1.100:5432:fleetdb
+# 10.0.1.101:5432:fleetdb
+# 10.0.1.102:5432:fleetdb
+
+# AWS RDS examples:
+# mydb-001.cluster-xxxxx.us-east-1.rds.amazonaws.com:5432:fleetdb
+# mydb-002.cluster-xxxxx.us-east-1.rds.amazonaws.com:5432:fleetdb

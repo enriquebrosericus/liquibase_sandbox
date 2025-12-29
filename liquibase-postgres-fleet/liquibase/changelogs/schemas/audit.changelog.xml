@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.25.xsd">
+
+    <!--
+    ============================================================================
+    AUDIT SCHEMA CHANGELOG
+    ============================================================================
+    -->
+
+    <!-- Add session tracking to login_history -->
+    <changeSet id="20240201-001" author="devops-team">
+        <comment>Add session and device tracking to login_history</comment>
+        <addColumn schemaName="audit" tableName="login_history">
+            <column name="session_id" type="VARCHAR(100)"/>
+            <column name="user_agent" type="TEXT"/>
+            <column name="logout_time" type="TIMESTAMP"/>
+        </addColumn>
+        <rollback>
+            <dropColumn schemaName="audit" tableName="login_history" columnName="session_id"/>
+            <dropColumn schemaName="audit" tableName="login_history" columnName="user_agent"/>
+            <dropColumn schemaName="audit" tableName="login_history" columnName="logout_time"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Add correlation ID to change_log for tracing -->
+    <changeSet id="20240201-002" author="devops-team">
+        <comment>Add correlation_id and application tracking to change_log</comment>
+        <addColumn schemaName="audit" tableName="change_log">
+            <column name="correlation_id" type="VARCHAR(100)"/>
+            <column name="application_name" type="VARCHAR(100)"/>
+            <column name="client_ip" type="VARCHAR(45)"/>
+        </addColumn>
+        <rollback>
+            <dropColumn schemaName="audit" tableName="change_log" columnName="correlation_id"/>
+            <dropColumn schemaName="audit" tableName="change_log" columnName="application_name"/>
+            <dropColumn schemaName="audit" tableName="change_log" columnName="client_ip"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Create API audit log table -->
+    <changeSet id="20240201-003" author="devops-team">
+        <comment>Create api_audit_log table for API request tracking</comment>
+        <createTable schemaName="audit" tableName="api_audit_log">
+            <column name="id" type="BIGSERIAL">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="request_id" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="endpoint" type="VARCHAR(500)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="method" type="VARCHAR(10)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="request_timestamp" type="TIMESTAMP" defaultValueComputed="CURRENT_TIMESTAMP"/>
+            <column name="response_code" type="INTEGER"/>
+            <column name="response_time_ms" type="INTEGER"/>
+            <column name="user_id" type="VARCHAR(100)"/>
+            <column name="client_ip" type="VARCHAR(45)"/>
+            <column name="request_size_bytes" type="INTEGER"/>
+            <column name="response_size_bytes" type="INTEGER"/>
+        </createTable>
+        
+        <createIndex 
+            schemaName="audit" 
+            tableName="api_audit_log" 
+            indexName="idx_api_audit_timestamp">
+            <column name="request_timestamp" descending="true"/>
+        </createIndex>
+        
+        <createIndex 
+            schemaName="audit" 
+            tableName="api_audit_log" 
+            indexName="idx_api_audit_user">
+            <column name="user_id"/>
+        </createIndex>
+        
+        <rollback>
+            <dropTable schemaName="audit" tableName="api_audit_log"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Add indexes for change_log queries -->
+    <changeSet id="20240215-001" author="devops-team">
+        <comment>Add indexes for audit queries</comment>
+        <createIndex 
+            schemaName="audit" 
+            tableName="change_log" 
+            indexName="idx_changelog_table_time">
+            <column name="table_schema"/>
+            <column name="table_name"/>
+            <column name="changed_at" descending="true"/>
+        </createIndex>
+        <createIndex 
+            schemaName="audit" 
+            tableName="login_history" 
+            indexName="idx_login_user_time">
+            <column name="username"/>
+            <column name="login_time" descending="true"/>
+        </createIndex>
+        <rollback>
+            <dropIndex schemaName="audit" tableName="change_log" indexName="idx_changelog_table_time"/>
+            <dropIndex schemaName="audit" tableName="login_history" indexName="idx_login_user_time"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Add data retention policy table -->
+    <changeSet id="20240215-002" author="devops-team">
+        <comment>Create retention_policies table for audit data lifecycle management</comment>
+        <createTable schemaName="audit" tableName="retention_policies">
+            <column name="id" type="SERIAL">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="table_name" type="VARCHAR(100)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="retention_days" type="INTEGER">
+                <constraints nullable="false"/>
+            </column>
+            <column name="is_active" type="BOOLEAN" defaultValueBoolean="true"/>
+            <column name="last_purge_at" type="TIMESTAMP"/>
+        </createTable>
+        
+        <!-- Insert default policies -->
+        <insert schemaName="audit" tableName="retention_policies">
+            <column name="table_name" value="change_log"/>
+            <column name="retention_days" valueNumeric="365"/>
+        </insert>
+        <insert schemaName="audit" tableName="retention_policies">
+            <column name="table_name" value="login_history"/>
+            <column name="retention_days" valueNumeric="90"/>
+        </insert>
+        <insert schemaName="audit" tableName="retention_policies">
+            <column name="table_name" value="api_audit_log"/>
+            <column name="retention_days" valueNumeric="30"/>
+        </insert>
+        
+        <rollback>
+            <dropTable schemaName="audit" tableName="retention_policies"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>
